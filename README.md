@@ -2219,3 +2219,83 @@ A Principal Engineer should be able to answer:
 ```
 
 This is the key distinction between a demo and a production-grade architecture: **agent reasoning remains flexible, while identity, delegation, authorization, execution state and audit remain deterministic and durable.**
+
+## Microsoft / Azure engineering — repository-specific visual gallery
+
+**Microsoft and Adobe agent interoperability.** Reuse main.py, api.py, mcp.py, service.py, registry.py, adapters.py, policy.py, security.py, rate_limit.py and durable tasks/audit. Add Microsoft agent protocol adapters behind existing interop boundary.
+
+Independent proposed adaptations; no claim of live Microsoft integration, internal architecture, certification or measured results.
+
+### 01. Cross-platform agent registration
+
+![adobe-agent-to-agent-interop-gateway: Cross-platform agent registration](docs/graphics/microsoft-azure/01-cross-platform-agent-registration.svg)
+
+**Concept and step-by-step workflow:** Register only approved endpoint and skill descriptors, validate supported protocol and identity, version capabilities and expose them only to eligible tenants.
+
+**Diagram reading guide:** Microsoft agent endpoint → Capability manifest; Capability manifest → Registry review; Registry review → Versioned agent record; Versioned agent record → Scoped discovery. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse registry.py and main.py seed pattern; implement Microsoft Agent Framework/Foundry-compatible registration adapter with explicit supported protocol.
+
+**Expected outputs, failure handling and validation:** Reject unverified endpoint and schema drift; no assumed internal agent registry API.
+
+### 02. Delegation from Adobe to Microsoft
+
+![adobe-agent-to-agent-interop-gateway: Delegation from Adobe to Microsoft](docs/graphics/microsoft-azure/02-delegation-from-adobe-to-microsoft.svg)
+
+**Concept and step-by-step workflow:** Compile narrow delegation request, preserve original caller and permitted scope, resolve approved downstream agent and validate result/effect status.
+
+**Diagram reading guide:** Adobe task → Interop service; Interop service → Scope attenuation; Scope attenuation → Microsoft agent adapter; Microsoft agent adapter → Typed result. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse service.py and adapters.py; register supported A2A or other documented interface as separate adapter, not a universal protocol claim.
+
+**Expected outputs, failure handling and validation:** Reject authority expansion, missing result and unsupported transport; no direct ungoverned access.
+
+### 03. MCP facade and agent routing
+
+![adobe-agent-to-agent-interop-gateway: MCP facade and agent routing](docs/graphics/microsoft-azure/03-mcp-facade-and-agent-routing.svg)
+
+**Concept and step-by-step workflow:** Expose only approved agent capabilities as bounded tools; map typed inputs to task contract and reauthorize before dispatch.
+
+**Diagram reading guide:** MCP client → Tool schema; Tool schema → Agent registry; Agent registry → Policy gate; Policy gate → Delegated task. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse mcp.py facade and registry/service contracts; expose Microsoft-facing tool descriptor only after endpoint and permission validation.
+
+**Expected outputs, failure handling and validation:** Tool discovery is not authority; test denied tool and forged schema.
+
+### 04. Cross-agent identity and trust
+
+![adobe-agent-to-agent-interop-gateway: Cross-agent identity and trust](docs/graphics/microsoft-azure/04-cross-agent-identity-and-trust.svg)
+
+**Concept and step-by-step workflow:** Authenticate caller and downstream workload independently, verify allowed resource/operation and non-expanding delegation, bind sensitive proposals to digest.
+
+**Diagram reading guide:** Caller identity → Delegation policy; Downstream workload identity → Delegation policy; Delegation policy → Canonical action hash; Canonical action hash → Audit record. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse security.py and policy.py; map Entra claims and workload identity without sharing OAuth tokens across providers.
+
+**Expected outputs, failure handling and validation:** Wrong audience and cross-tenant delegation rejected; no credentials in audit.
+
+### 05. Task quotas and uncertain completion
+
+![adobe-agent-to-agent-interop-gateway: Task quotas and uncertain completion](docs/graphics/microsoft-azure/05-task-quotas-and-uncertain-completion.svg)
+
+**Concept and step-by-step workflow:** Enforce tenant and downstream-agent budget, persist dispatch ID, handle timeout by querying supported status or marking unknown; never assume remote success.
+
+**Diagram reading guide:** Delegation requested → Redis quota check; Redis quota check → Dispatch record; Dispatch record → Remote timeout; Remote timeout → Reconcile or fail. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse rate_limit.py and models.py tasks/audit; add provider-specific correlation/status adapter for Microsoft agent tasks.
+
+**Expected outputs, failure handling and validation:** Test duplicate request and exhausted quota; ambiguous external effect not blindly retried.
+
+### 06. Interop contract regression
+
+![adobe-agent-to-agent-interop-gateway: Interop contract regression](docs/graphics/microsoft-azure/06-interop-contract-regression.svg)
+
+**Concept and step-by-step workflow:** Run synthetic Adobe-to-Microsoft tasks, verify typed schema, scope attenuation and returned evidence; test incompatible protocol versions.
+
+**Diagram reading guide:** Mock Microsoft agent → Discovery validation; Mock Microsoft agent → Delegation scope; Mock Microsoft agent → Failure and audit; Discovery validation → Release gate; Delegation scope → Release gate; Failure and audit → Release gate. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Extend existing tests with mock Microsoft endpoints, MCP facade and A2A adapter fixtures.
+
+**Expected outputs, failure handling and validation:** No live interop or official Microsoft/Adobe affiliation claimed.
+
+References: [Azure Resource Graph](https://learn.microsoft.com/en-us/azure/governance/resource-graph/overview) · [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/overview) · [Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview).
